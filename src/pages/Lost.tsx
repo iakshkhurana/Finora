@@ -125,6 +125,7 @@ const Lost = () => {
                 key={item.id} 
                 item={item} 
                 currentUserId={user?.id}
+                currentUser={user}
                 onDelete={fetchLostItems}
               />
             ))}

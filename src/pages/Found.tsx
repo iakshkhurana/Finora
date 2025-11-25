@@ -125,6 +125,7 @@ const Found = () => {
                 key={item.id} 
                 item={item} 
                 currentUserId={user?.id}
+                currentUser={user}
                 onDelete={fetchFoundItems}
               />
             ))}

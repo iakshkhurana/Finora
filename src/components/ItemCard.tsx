@@ -1,6 +1,6 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { CategoryBadge } from "./CategoryBadge";
-import { MapPin, Calendar, User, Trash2, CheckCircle, Maximize2, X } from "lucide-react";
+import { MapPin, Calendar, User, Trash2, CheckCircle, Maximize2, X, MessageCircle } from "lucide-react";
 import { format } from "date-fns";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
@@ -10,6 +10,8 @@ import { ConfirmDialog } from "./ConfirmDialog";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
+import { ItemChat } from "./ItemChat";
+import { User as SupabaseUser } from "@supabase/supabase-js";
 
 interface ItemCardProps {
   item: {
@@ -25,10 +27,11 @@ interface ItemCardProps {
     user_id: string;
   };
   currentUserId?: string;
+  currentUser?: SupabaseUser | null;
   onDelete?: () => void;
 }
 
-export const ItemCard = ({ item, currentUserId, onDelete }: ItemCardProps) => {
+export const ItemCard = ({ item, currentUserId, currentUser, onDelete }: ItemCardProps) => {
   const [deleting, setDeleting] = useState(false);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [showClaimDialog, setShowClaimDialog] = useState(false);
@@ -36,6 +39,8 @@ export const ItemCard = ({ item, currentUserId, onDelete }: ItemCardProps) => {
   const [verificationDetails, setVerificationDetails] = useState("");
   // State for full-screen image viewer
   const [showImageFullscreen, setShowImageFullscreen] = useState(false);
+  // State for chat
+  const [showChat, setShowChat] = useState(false);
 
   const handleDelete = async () => {
     setDeleting(true);
@@ -251,16 +256,28 @@ export const ItemCard = ({ item, currentUserId, onDelete }: ItemCardProps) => {
             </div>
           </div>
         )}
-        {canClaim && (
-          <Button
-            onClick={() => setShowClaimDialog(true)}
-            className="w-full mt-4"
-            variant="default"
-          >
-            <CheckCircle className="mr-2 h-4 w-4" />
-            Claim This Item
-          </Button>
-        )}
+        <div className="flex gap-2 mt-4">
+          {canClaim && (
+            <Button
+              onClick={() => setShowClaimDialog(true)}
+              className="flex-1"
+              variant="default"
+            >
+              <CheckCircle className="mr-2 h-4 w-4" />
+              Claim This Item
+            </Button>
+          )}
+          {currentUser && (
+            <Button
+              onClick={() => setShowChat(true)}
+              className={canClaim ? "" : "w-full"}
+              variant={canClaim ? "outline" : "default"}
+            >
+              <MessageCircle className="mr-2 h-4 w-4" />
+              {canClaim ? "" : "Chat"}
+            </Button>
+          )}
+        </div>
       </CardContent>
 
       {/* Claim Dialog */}
@@ -321,6 +338,17 @@ export const ItemCard = ({ item, currentUserId, onDelete }: ItemCardProps) => {
           </div>
         </DialogContent>
       </Dialog>
+
+      {/* Item Chat */}
+      {currentUser && (
+        <ItemChat
+          itemId={item.id}
+          itemTitle={item.title}
+          user={currentUser}
+          isOpen={showChat}
+          onClose={() => setShowChat(false)}
+        />
+      )}
     </Card>
   );
 };
