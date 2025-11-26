@@ -199,20 +199,55 @@ const PostItem = () => {
         imageUrl = await uploadImage();
       }
 
-      const { error } = await supabase.from("items").insert([
-        {
-          title: validatedData.title,
-          description: validatedData.description || null,
-          category: validatedData.category,
-          status: validatedData.status,
-          location: validatedData.location || null,
-          contact_info: validatedData.contact_info,
-          image_url: imageUrl,
-          user_id: user.id,
-        },
-      ]);
+      // Insert the item first
+      const { data: insertedItem, error: insertError } = await supabase
+        .from("items")
+        .insert([
+          {
+            title: validatedData.title,
+            description: validatedData.description || null,
+            category: validatedData.category,
+            status: validatedData.status,
+            location: validatedData.location || null,
+            contact_info: validatedData.contact_info,
+            image_url: imageUrl,
+            user_id: user.id,
+          },
+        ])
+        .select()
+        .single();
 
-      if (error) throw error;
+      if (insertError) throw insertError;
+
+      // Create a conversation/chat for this item
+      // Use the get_or_create_item_chat function to create a chat room
+      // For now, we'll create a conversation with the item owner as both participants initially
+      // This will be updated when someone else joins the chat
+      if (insertedItem) {
+        try {
+          const { data: chatId, error: chatError } = await supabase.rpc(
+            "get_or_create_item_chat",
+            {
+              p_item_id: insertedItem.id,
+              p_user_id: user.id,
+            }
+          );
+
+          if (chatError) {
+            console.warn("Failed to create chat for item:", chatError);
+            // Don't fail the item creation if chat creation fails
+          } else if (chatId) {
+            // Update the item with the chat_id
+            await supabase
+              .from("items")
+              .update({ chat_id: chatId })
+              .eq("id", insertedItem.id);
+          }
+        } catch (chatErr) {
+          console.warn("Error creating chat:", chatErr);
+          // Continue even if chat creation fails
+        }
+      }
 
       toast.success("Item posted successfully!");
       navigate(formData.status === "lost" ? "/lost" : "/found");

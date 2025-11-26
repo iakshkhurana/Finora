@@ -22,7 +22,7 @@ interface UseWebSocketOptions {
 
 // Socket.io URL configuration
 // For Render.com: If your backend URL is https://ws-chat-backend-uvjv.onrender.com
-// Socket.io will automatically use wss:// in production (secure WebSocket)
+// Socket.io will use HTTP long-polling (polling transport) over HTTPS
 // Use the base URL without any path - Socket.io handles its own path
 const SOCKET_BASE_URL = import.meta.env.VITE_WEBSOCKET_URL || 'https://ws-chat-backend-uvjv.onrender.com';
 
@@ -61,21 +61,29 @@ export const useWebSocket = ({
       // Log connection details for debugging
       console.log('=== Socket.io Connection Debug ===');
       console.log('Base URL:', SOCKET_BASE_URL);
+      console.log('Transport: polling (HTTP long-polling over HTTPS)');
       console.log('Room:', room);
       console.log('User ID:', userId);
       console.log('User Name:', userName);
       console.log('================================');
 
       // Create Socket.io connection
-      // Socket.io automatically uses wss:// in production if URL is https://
+      // Use polling transport (HTTP long-polling) since backend uses https:// not wss://
+      // Socket.io will use HTTPS for polling transport
       const socket = io(SOCKET_BASE_URL, {
-        transports: ['websocket'], // Force WebSocket transport for speed
+        transports: ['polling', 'websocket'], // Try polling first, fallback to websocket if available
         autoConnect: true,
         reconnection: true,
         reconnectionAttempts: maxReconnectAttempts,
         reconnectionDelay: 500, // Faster reconnection
         reconnectionDelayMax: 3000, // Max 3 seconds
-        timeout: 5000, // 5 second connection timeout (faster)
+        timeout: 10000, // 10 second connection timeout (polling can be slower)
+        forceNew: false, // Reuse existing connection if available
+      });
+
+      // Log transport upgrade (if any)
+      socket.io.on('upgrade', () => {
+        console.log('Socket.io transport upgraded to:', socket.io.engine.transport.name);
       });
 
       // Connection successful
@@ -85,7 +93,9 @@ export const useWebSocket = ({
           return;
         }
 
-        console.log('Socket.io connected successfully, socket ID:', socket.id);
+        console.log('Socket.io connected successfully');
+        console.log('Socket ID:', socket.id);
+        console.log('Transport:', socket.io.engine.transport.name);
         setIsConnected(true);
         setConnectionError(null);
         reconnectAttempts.current = 0;
@@ -261,7 +271,16 @@ export const useWebSocket = ({
         console.error('Socket.io connection error:', error);
         if (isMountedRef.current) {
           setIsConnected(false);
-          setConnectionError(`Connection failed: ${error.message}. The server may be down or starting up.`);
+          // Provide more helpful error messages
+          let errorMsg = `Connection failed: ${error.message}`;
+          if (error.message.includes('timeout') || error.message.includes('xhr poll error')) {
+            errorMsg = 'Connection timeout. The server may be down or starting up. If using Render.com free tier, it may take 30-60 seconds to spin up.';
+          } else if (error.message.includes('CORS') || error.message.includes('cross-origin') || error.message.includes('Access-Control-Allow-Origin')) {
+            errorMsg = 'CORS Error: Backend server is not allowing requests from this origin. Please configure CORS on the backend to allow your frontend URL (e.g., http://localhost:5173 for development).';
+          } else if (error.message.includes('Network') || error.message.includes('Failed to fetch')) {
+            errorMsg = 'Network error. Please check your internet connection and ensure the backend server is running.';
+          }
+          setConnectionError(errorMsg);
         }
         onError?.(new Event('error'));
       });

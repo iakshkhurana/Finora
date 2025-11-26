@@ -18,6 +18,7 @@ export type Database = {
         Row: {
           category: Database["public"]["Enums"]["item_category"]
           claim_status: Database["public"]["Enums"]["item_claim_status"]
+          chat_id: string | null
           contact_info: string | null
           created_at: string | null
           date_reported: string | null
@@ -33,6 +34,7 @@ export type Database = {
         Insert: {
           category: Database["public"]["Enums"]["item_category"]
           claim_status?: Database["public"]["Enums"]["item_claim_status"]
+          chat_id?: string | null
           contact_info?: string | null
           created_at?: string | null
           date_reported?: string | null
@@ -48,6 +50,7 @@ export type Database = {
         Update: {
           category?: Database["public"]["Enums"]["item_category"]
           claim_status?: Database["public"]["Enums"]["item_claim_status"]
+          chat_id?: string | null
           contact_info?: string | null
           created_at?: string | null
           date_reported?: string | null

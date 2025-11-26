@@ -25,6 +25,7 @@ interface ItemCardProps {
     image_url: string | null;
     contact_info: string | null;
     user_id: string;
+    chat_id?: string | null; // NEW: chat/conversation ID for WebSocket room
   };
   currentUserId?: string;
   currentUser?: SupabaseUser | null;
@@ -344,6 +345,7 @@ export const ItemCard = ({ item, currentUserId, currentUser, onDelete }: ItemCar
         <ItemChat
           itemId={item.id}
           itemTitle={item.title}
+          chatId={item.chat_id || null}
           user={currentUser}
           isOpen={showChat}
           onClose={() => setShowChat(false)}

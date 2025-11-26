@@ -13,12 +13,13 @@ import { supabase } from "@/integrations/supabase/client";
 interface ItemChatProps {
   itemId: string;
   itemTitle: string;
+  chatId: string | null; // NEW: conversation/chat ID from database
   user: User | null;
   isOpen: boolean;
   onClose: () => void;
 }
 
-export const ItemChat = ({ itemId, itemTitle, user, isOpen, onClose }: ItemChatProps) => {
+export const ItemChat = ({ itemId, itemTitle, chatId, user, isOpen, onClose }: ItemChatProps) => {
   const [message, setMessage] = useState("");
   const [userName, setUserName] = useState("Anonymous");
   const [isLoadingUser, setIsLoadingUser] = useState(true);
@@ -68,9 +69,10 @@ export const ItemChat = ({ itemId, itemTitle, user, isOpen, onClose }: ItemChatP
     fetchUserProfile();
   }, [user]);
 
-  // Use WebSocket hook with item ID as room
+  // Use WebSocket hook with chatId as room (unique conversation ID from database)
+  // If chatId is not available yet, fallback to item-${itemId} temporarily
   const { isConnected, messages, sendMessage, connectionError, connect } = useWebSocket({
-    room: `item-${itemId}`,
+    room: chatId || `item-${itemId}`, // Use chatId if available, otherwise fallback
     userId: user?.id || "anonymous",
     userName: userName,
     onMessage: () => {
@@ -80,7 +82,9 @@ export const ItemChat = ({ itemId, itemTitle, user, isOpen, onClose }: ItemChatP
       }, 100);
     },
     onError: (error) => {
-      console.error('WebSocket connection error:', error);
+      // Error is already handled and displayed via connectionError state
+      // Just log for debugging
+      console.log('Socket connection error event:', error);
     },
   });
 
